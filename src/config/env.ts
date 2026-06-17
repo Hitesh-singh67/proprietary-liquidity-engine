@@ -10,25 +10,28 @@ interface AppConfig {
     nodeEnv: string;
 }
 
-function requireEnv(key: string): string {
-    const value = process.env[key];
-    if (!value) {
-        throw new Error(
-            `[PropelAI] Missing required environment variable: ${key}. ` +
-            `Copy .env.example to .env and fill in all values.`
-        );
-    }
-    return value;
+function getEnv(key: string, fallback: string = ''): string {
+    return process.env[key] || fallback;
 }
 
 export const config: AppConfig = {
-    databaseUrl: requireEnv('DATABASE_URL'),
-    googleGenaiApiKey: requireEnv('GOOGLE_GENAI_API_KEY'),
-    whatsappAccessToken: process.env['WHATSAPP_ACCESS_TOKEN'] || '',
-    whatsappPhoneNumberId: process.env['WHATSAPP_PHONE_NUMBER_ID'] || '',
-    webhookVerifyToken: process.env['WEBHOOK_VERIFY_TOKEN'] || 'propelai-verify-2024',
-    port: parseInt(process.env['PORT'] || '3000', 10),
-    nodeEnv: process.env['NODE_ENV'] || 'development',
+    databaseUrl: getEnv('DATABASE_URL', 'postgresql://localhost:5432/propelai'),
+    googleGenaiApiKey: getEnv('GOOGLE_GENAI_API_KEY'),
+    whatsappAccessToken: getEnv('WHATSAPP_ACCESS_TOKEN'),
+    whatsappPhoneNumberId: getEnv('WHATSAPP_PHONE_NUMBER_ID'),
+    webhookVerifyToken: getEnv('WEBHOOK_VERIFY_TOKEN', 'propelai-verify-2024'),
+    port: parseInt(getEnv('PORT', '3000'), 10),
+    nodeEnv: getEnv('NODE_ENV', 'production'),
 };
+
+// Warn about missing critical vars but don't crash
+const missing: string[] = [];
+if (!process.env['DATABASE_URL']) missing.push('DATABASE_URL');
+if (!process.env['GOOGLE_GENAI_API_KEY']) missing.push('GOOGLE_GENAI_API_KEY');
+
+if (missing.length > 0) {
+    console.warn(`[PropelAI] ⚠️  Missing env vars: ${missing.join(', ')}`);
+    console.warn(`[PropelAI] Some features will be unavailable. Set these in your Railway/hosting dashboard.`);
+}
 
 console.log(`[PropelAI] Environment loaded — mode=${config.nodeEnv}, port=${config.port}`);
